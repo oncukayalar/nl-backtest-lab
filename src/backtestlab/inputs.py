@@ -33,7 +33,8 @@ def _read(file: Path) -> pl.DataFrame:
             raise ValueError(f"{file.name}: column '{col}' is missing")
         dtype = table.schema[col]
         if not isinstance(dtype, pl.Datetime) or dtype.time_zone is None:
-            raise ValueError(f"{file.name}: column '{col}' has no time zone (write times like 2026-01-15T00:00:00+00:00)")
+            hint = "write times like 2026-01-15T00:00:00+00:00"
+            raise ValueError(f"{file.name}: column '{col}' has no time zone ({hint})")
     return table.with_columns(pl.col(c).dt.convert_time_zone("UTC").cast(UTC_US) for c in REQUIRED)
 
 
