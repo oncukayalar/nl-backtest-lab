@@ -260,7 +260,7 @@ def _leaderboard(scored: pl.DataFrame) -> None:
         scores.select("run", "mae", "rmae", "rmse", "bias", "hours", "days"), hide_index=True,
         height=min(640, 35 * scores.height + 38),
         column_config={
-            "run": st.column_config.TextColumn("Run", width="medium"),
+            "run": st.column_config.TextColumn("Run", width="large"),
             "mae": st.column_config.ProgressColumn("MAE", format="%.2f", min_value=0,
                                                    max_value=float(scores["mae"].max()) * 1.05),
             "rmae": st.column_config.NumberColumn("rMAE", format="%.3f",

@@ -161,11 +161,12 @@ def forecast_lines(actual: pl.DataFrame, runs: pl.DataFrame, cmap: dict[str, str
         part = runs.filter(pl.col("run") == run).sort("target_time_utc")
         if part.height == 0:
             continue
+        part = part.upsample("target_time_utc", every="1h")  # a day that is not scored is a break in the line
         bench = run.startswith("Benchmark")
         fig.add_trace(go.Scatter(x=part["target_time_utc"], y=part["value"], name=run, mode="lines",
                                  line={"color": colour, "width": 1.4 if bench else 2, "dash": "dot" if bench else "solid"},
                                  hovertemplate=f"{run}: %{{y:.2f}}<extra></extra>"))
-    a = actual.sort("target_time_utc")
+    a = actual.sort("target_time_utc").upsample("target_time_utc", every="1h")
     fig.add_trace(go.Scatter(x=a["target_time_utc"], y=a["actual"], name="Actual", mode="lines",
                              line={"color": look.actual, "width": 3.2}, hovertemplate="Actual: %{y:.2f}<extra></extra>"))
     fig.update_yaxes(title="EUR/MWh")

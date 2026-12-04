@@ -29,7 +29,8 @@ def main() -> None:
         rows = scoring.score(scoring.with_benchmarks(forecasts, table), table, common=True, first=first)
         scores[period] = {
             "days": int(rows["days"].max()),
-            "runs": {r["method"]: {"mae": round(r["mae"], 2), "rmae": round(r["rmae"], 2)} for r in rows.iter_rows(named=True)},
+            "runs": {r["method"]: {"mae": round(r["mae"], 2), "rmae": round(r["rmae"], 2)}
+                     for r in rows.iter_rows(named=True)},
         }
     snapshot = {
         "fetched": datetime.now(UTC).date().isoformat(),

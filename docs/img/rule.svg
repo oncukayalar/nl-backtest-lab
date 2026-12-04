@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img"
+     aria-label="Timeline of the rule: the forecast of delivery day D is made at 11:30 on the day before, from the prices published by then.">
+  <style>
+    text { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #E2E8F0; }
+    .day { font-size: 17px; font-weight: 700; }
+    .small { font-size: 13px; fill: #94A3B8; }
+    .label { font-size: 14px; }
+    .strong { font-size: 15px; font-weight: 700; fill: #C4B5FD; }
+  </style>
+  <rect width="960" height="400" rx="18" fill="#0A0F1E"/>
+
+  <!-- three days -->
+  <text x="200" y="42" text-anchor="middle" class="day">D − 2</text>
+  <text x="480" y="42" text-anchor="middle" class="day">D − 1</text>
+  <text x="760" y="42" text-anchor="middle" class="day">D, the delivery day</text>
+  <line x1="60" y1="60" x2="900" y2="60" stroke="#475569" stroke-width="2"/>
+  <g stroke="#475569" stroke-width="2">
+    <line x1="60" y1="52" x2="60" y2="68"/><line x1="340" y1="52" x2="340" y2="68"/>
+    <line x1="620" y1="52" x2="620" y2="68"/><line x1="900" y1="52" x2="900" y2="68"/>
+  </g>
+  <text x="60" y="84" class="small" text-anchor="middle">00:00</text>
+  <text x="340" y="84" class="small" text-anchor="middle">00:00</text>
+  <text x="620" y="84" class="small" text-anchor="middle">00:00</text>
+  <text x="900" y="84" class="small" text-anchor="middle">24:00</text>
+
+  <!-- what happens when -->
+  <line x1="212" y1="60" x2="212" y2="132" stroke="#22D3EE" stroke-width="2"/>
+  <circle cx="212" cy="60" r="5" fill="#22D3EE"/>
+  <text x="212" y="150" text-anchor="middle" class="label">13:00  prices of D − 1 published</text>
+
+  <line x1="474" y1="60" x2="474" y2="196" stroke="#C4B5FD" stroke-width="3"/>
+  <circle cx="474" cy="60" r="7" fill="#C4B5FD"/>
+  <text x="464" y="188" text-anchor="end" class="strong">11:30  the forecast of D is made</text>
+
+  <line x1="480" y1="60" x2="480" y2="100" stroke="#F472B6" stroke-width="2"/>
+  <circle cx="480" cy="100" r="3" fill="#F472B6"/>
+  <text x="502" y="105" class="label" style="fill: #F9A8D4">12:00  auction for D closes</text>
+
+  <line x1="492" y1="60" x2="492" y2="136" stroke="#22D3EE" stroke-width="2"/>
+  <circle cx="492" cy="60" r="5" fill="#22D3EE"/>
+  <text x="502" y="141" class="label">13:00  prices of D published</text>
+
+  <!-- what the forecast may use -->
+  <text x="60" y="246" class="small">Prices by the hour they are about</text>
+  <rect x="60" y="258" width="560" height="44" rx="8" fill="#22D3EE" fill-opacity="0.22" stroke="#22D3EE"/>
+  <text x="340" y="286" text-anchor="middle" class="label">known at 11:30: every hour through the end of D − 1</text>
+  <rect x="620" y="258" width="280" height="44" rx="8" fill="#C4B5FD" fill-opacity="0.22" stroke="#C4B5FD" stroke-dasharray="6 5"/>
+  <text x="760" y="286" text-anchor="middle" class="label">to forecast: 24 hours</text>
+
+  <text x="60" y="340" class="small">The harness cuts the table at 11:30. The model gets the left part and never the file,</text>
+  <text x="60" y="360" class="small">so it cannot read the right part. Your own input tables are cut the same way, by the time they were published.</text>
+</svg>
