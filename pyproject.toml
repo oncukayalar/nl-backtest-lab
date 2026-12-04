@@ -64,4 +64,4 @@ src = ["src", "lab", "tests", "tools"]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["E501"]
+"tests/*" = ["E501", "SIM300"]
