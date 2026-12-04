@@ -1,0 +1,13 @@
+{
+ "experiment": "The two examples",
+ "runs": [
+  {
+   "match": "predictions-lgbm-lags.parquet",
+   "name": "LightGBM · price 24 h and 48 h before"
+  },
+  {
+   "match": "predictions-timestral-zero.parquet",
+   "name": "Timestral · zero-shot, price history only"
+  }
+ ]
+}

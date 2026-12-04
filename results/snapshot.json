@@ -1,0 +1,52 @@
+{
+ "fetched": "2026-12-04",
+ "source": "SMARD series 256 (Bundesnetzagentur | SMARD.de)",
+ "prices_hash": "72f07ab986fdc84259b09697c7061eb74a27c7a2a5820a41ecd709d579906f7c",
+ "first_day": "2025-11-01",
+ "last_day": "2026-12-04",
+ "after_weights_from": "2026-10-16",
+ "scores": {
+  "all_days": {
+   "days": 396,
+   "runs": {
+    "timestral-zero": {
+     "mae": 20.67,
+     "rmae": 0.52
+    },
+    "naive_yesterday": {
+     "mae": 30.82,
+     "rmae": 0.77
+    },
+    "lgbm-lags": {
+     "mae": 30.87,
+     "rmae": 0.77
+    },
+    "naive_lastweek": {
+     "mae": 40.07,
+     "rmae": 1.0
+    }
+   }
+  },
+  "after_weights": {
+   "days": 47,
+   "runs": {
+    "timestral-zero": {
+     "mae": 37.61,
+     "rmae": 0.44
+    },
+    "naive_yesterday": {
+     "mae": 49.93,
+     "rmae": 0.59
+    },
+    "lgbm-lags": {
+     "mae": 58.19,
+     "rmae": 0.68
+    },
+    "naive_lastweek": {
+     "mae": 85.22,
+     "rmae": 1.0
+    }
+   }
+  }
+ }
+}
