@@ -102,3 +102,39 @@ def test_ui_starts_streamlit_on_this_machine_only(monkeypatch):
     assert "streamlit" in args and "run" in args and args[args.index("--server.address") + 1] == "127.0.0.1"
     assert args[args.index("--browser.gatherUsageStats") + 1] == "false"
     assert args[args.index("run") + 1].endswith("lab/app.py")
+
+
+def test_run_does_not_go_past_the_last_day_the_rule_allows(home, capsys):
+    # Prices end with 20 January: the 21st is the last day a day-ahead forecast can be made for.
+    assert cli.main(["run", "mine.py:forecast", "--from", "2026-01-18", "--to", "2026-02-15"]) == 0
+    f = pl.read_parquet(home / "runs" / "predictions-mine.parquet")
+    assert f["target_time_utc"].max().astimezone(rule.ZONE).date() == date(2026, 1, 21)
+    assert "2026-01-21 is the last day" in capsys.readouterr().out
+
+
+def test_a_range_without_a_day_says_so(home, capsys):
+    assert cli.main(["run", "mine.py:forecast", "--from", "2026-03-01"]) == 2
+    assert "no delivery day" in capsys.readouterr().err
+    assert cli.main(["run", "mine.py:forecast", "--from", "2026-01-15", "--to", "2026-01-10"]) == 2
+    assert not (home / "runs").exists()
+
+
+def test_a_model_that_fails_from_the_first_day_stops_with_its_traceback(home, capsys):
+    (home / "broken.py").write_text("def forecast(history, hours, tables):\n    return [1 / 0 for _ in hours]\n")
+    assert cli.main(["run", "broken.py:forecast", "--from", "2025-12-01", "--to", "2026-01-15"]) == 1
+    err = capsys.readouterr().err
+    assert "Traceback" in err and "ZeroDivisionError" in err and "broken.py" in err
+    assert "each of the first 3 days" in err
+    assert not (home / "runs").exists()
+
+
+def test_skipped_days_are_summed_up_by_reason(home, capsys):
+    (home / "moody.py").write_text(
+        "def forecast(history, hours, tables):\n"
+        "    if 5 <= hours[0].day <= 14:\n"
+        "        raise RuntimeError('no coffee')\n"
+        "    return [60.0] * len(hours)\n")
+    assert cli.main(["run", "moody.py:forecast", "--from", "2026-01-01", "--to", "2026-01-20"]) == 0
+    out, err = capsys.readouterr()
+    assert out.count("no coffee") == 1 and "10 days" in out and "RuntimeError: no coffee" in out
+    assert "no coffee" not in err  # and not a second time through the log

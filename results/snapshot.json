@@ -14,7 +14,7 @@
      "rmae": 0.52
     },
     "naive_yesterday": {
-     "mae": 30.82,
+     "mae": 30.81,
      "rmae": 0.77
     },
     "lgbm-lags": {
@@ -35,7 +35,7 @@
      "rmae": 0.44
     },
     "naive_yesterday": {
-     "mae": 49.93,
+     "mae": 49.91,
      "rmae": 0.59
     },
     "lgbm-lags": {

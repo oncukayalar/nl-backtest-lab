@@ -1,7 +1,7 @@
 [project]
 name = "nl-backtest-lab"
 version = "0.1.0"
-description = "A leak-proof walk-forward backtest of the Dutch day-ahead power price, with two example models and a local dashboard."
+description = "A walk-forward backtest of the Dutch day-ahead power price that cuts the data at the issue time, with two example models and a local dashboard."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"

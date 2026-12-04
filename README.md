@@ -41,7 +41,7 @@ promise of the model, it is how the harness is built:
 - The price of a day is published at about 13:00 on the day before it. So at 11:30 the last
   known price is the last hour of D − 1.
 - For every day, the harness cuts the price table at that moment and hands the model only the
-  cut. The model never gets the file.
+  cut. The model is never handed the file.
 - The same cut is made on any table you bring yourself, by the time each value was published.
 
 One test runs a spy model over the days around both clock changes and checks everything it was
@@ -65,7 +65,7 @@ Delivery days 2025-11-01 to 2026-12-04, mean absolute error in EUR/MWh:
 | Run | MAE, all days | rMAE | MAE, from 2026-10-16 | rMAE |
 |---|---:|---:|---:|---:|
 | Timestral, zero-shot | 20.67 | 0.52 | 37.61 | 0.44 |
-| Benchmark: same hour yesterday | 30.82 | 0.77 | 49.93 | 0.59 |
+| Benchmark: same hour yesterday | 30.81 | 0.77 | 49.91 | 0.59 |
 | LightGBM, 24 h and 48 h before | 30.87 | 0.77 | 58.19 | 0.68 |
 | Benchmark: same hour last week | 40.07 | 1.00 | 85.22 | 1.00 |
 
@@ -201,6 +201,8 @@ settings at the top of [`src/backtestlab/rule.py`](src/backtestlab/rule.py).
 
 - It is not the system behind the live forecast page, and not production code. It is a showcase
   and a starting point: one price series, one forecast a day, point forecasts only.
+- It is not a guard against cheating. The harness prevents a leak by accident: a model sees only
+  what it is handed. A model that opens `data/prices.parquet` itself can still read the future.
 - A backtest is not a live record. Timestral's weights are of 2026-10-15, and a pretrained model
   may have seen earlier days in its training data. That is why every table also gives the days
   from 2026-10-16, and why the live page exists.

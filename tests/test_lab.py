@@ -69,6 +69,21 @@ def test_without_any_run_the_lab_says_how_to_make_one(root):
     assert any("lab run" in i.value for i in at.info)
 
 
+def test_after_the_fetch_a_reload_shows_the_lab(root, prices_table):
+    (root / "data" / "prices.parquet").unlink()
+    assert any("lab fetch" in i.value for i in app().run().info)
+    prices_table.write_parquet(root / "data" / "prices.parquet")
+    at = app().run()  # a reload of the page
+    assert not at.exception and len(at.tabs) == 5
+
+
+def test_a_new_run_is_there_on_a_reload(root, prices_table):
+    assert any(c.value.startswith("3 runs") for c in app().run().sidebar.caption)
+    more = harness.run(lambda h, hours, t: [80.0] * len(hours), "more", prices_table, harness.days_between(date(2025, 12, 1), date(2025, 12, 5)))
+    harness.write(more, root / "runs", "more", "One more")
+    assert any(c.value.startswith("4 runs") for c in app().run().sidebar.caption)
+
+
 def test_the_leaderboard_lists_the_runs_by_their_plain_names_and_both_benchmarks(root):
     at = app().run()
     benchmarks = {"Benchmark · same hour last week", "Benchmark · same hour yesterday"}

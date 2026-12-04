@@ -87,3 +87,12 @@ def test_the_readme_names_its_sources_and_the_leak_test():
     assert "tests/test_harness.py" in README and (ROOT / "tests" / "test_harness.py").is_file()
     assert "https://oncukayalar.github.io/nl-forecast/" in README
     assert "2026-10-15" in part("What this is not")
+
+
+def test_the_repository_does_not_promise_more_than_it_does():
+    """The harness prevents a leak by accident. A model that opens the price file itself can still cheat: say so."""
+    assert "leak-proof" not in (ROOT / "pyproject.toml").read_text()
+    assert "cannot read" not in (ROOT / "docs" / "img" / "rule.svg").read_text()
+    assert "cannot read the future" not in (ROOT / "src" / "backtestlab" / "harness.py").read_text()
+    honest = part("What this is not")
+    assert "by accident" in honest and "data/prices.parquet" in honest

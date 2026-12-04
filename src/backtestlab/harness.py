@@ -14,9 +14,12 @@ A model is one function:
 
 `run` walks through the delivery days in order. For each it cuts the price table and the inputs
 at that day's issue instant (`rule.visible`, `inputs.visible`) and calls the model with the
-result. The model never gets the full table or a path to it, so it cannot read the future.
+result. The model is never handed the full table or a path to it, so it does not see the future
+by accident. (A model that opens the price file on disk itself can still cheat. The harness
+prevents mistakes, not fraud.)
 
-A day the model fails on is skipped and named; the run goes on.
+A day the model fails on is skipped and named; the run goes on. A model that fails on each of
+the first days stops the run instead: that is a bug to fix, not a day to skip.
 """
 
 from __future__ import annotations
@@ -45,6 +48,10 @@ SCHEMA = {
     "issue_time_utc": rule.UTC_US, "target_time_utc": rule.UTC_US,
     "target": pl.String, "method": pl.String, "value": pl.Float64,
 }
+
+
+class ModelFailed(Exception):
+    """The model failed on each of the first days of a run. Its own error, if any, is the cause."""
 
 
 @dataclass
@@ -90,9 +97,14 @@ def _problem(values: list, hours: list[datetime]) -> str | None:
 
 
 def run(model: Model, name: str, prices: pl.DataFrame, days: Sequence[date],
-        tables: dict[str, pl.DataFrame] | None = None, progress: Callable[[date], None] | None = None) -> Run:
-    """Forecast every day of `days` with `model`, each from what was known at its issue instant."""
-    frames, skipped = [], []
+        tables: dict[str, pl.DataFrame] | None = None, progress: Callable[[date], None] | None = None,
+        give_up_after: int = 0) -> Run:
+    """Forecast every day of `days` with `model`, each from what was known at its issue instant.
+
+    With `give_up_after`, a model that fails on each of the first that many days raises
+    `ModelFailed` (from the model's own error) instead of going on to skip every day.
+    """
+    frames, skipped, first_error = [], [], None
     for day in days:
         hours, issue = rule.hours_of_day(day), rule.issue_instant(day)
         history = rule.visible(prices, issue)
@@ -102,9 +114,13 @@ def run(model: Model, name: str, prices: pl.DataFrame, days: Sequence[date],
             problem = _problem(values, hours)
         except Exception as e:  # noqa: BLE001 - any failure of a model costs its day, not the run
             problem = f"{type(e).__name__}: {e}"
+            first_error = first_error or e
         if problem:
-            log.warning("%s skipped: %s", day, problem)
+            log.info("%s skipped: %s", day, problem)
             skipped.append((day, problem))
+            if not frames and len(skipped) == give_up_after:
+                why = skipped[0][1]
+                raise ModelFailed(f"the model failed on each of the first {give_up_after} days: {why}") from first_error
         else:
             frames.append(pl.DataFrame(
                 {"issue_time_utc": [issue] * len(hours), "target_time_utc": hours, "target": TARGET,

@@ -71,13 +71,26 @@ def test_the_period_cuts_by_delivery_day(flat_prices):
     assert scoring.AFTER_WEIGHTS == date(2026, 10, 16)
 
 
-def test_naive_yesterday_on_a_25_hour_day_reads_24_hours_back(prices_2026):
-    day = date(2026, 10, 25)
-    naive = scoring.naive(prices_2026, [day], 24, "naive_yesterday")
-    assert naive.height == 25 and naive["issue_time_utc"].unique().to_list() == [rule.issue_instant(day)]
-    back = prices_2026.with_columns(pl.col("time_utc") + timedelta(hours=24)).rename({"time_utc": "target_time_utc"})
-    joined = naive.join(back, on="target_time_utc")
-    assert joined.height == 25 and (joined["value"] == joined["price"]).all()
+def test_a_naive_benchmark_never_reads_a_price_published_after_the_issue(hourly):
+    # The price is the row number, so a benchmark's value tells which hour it read.
+    prices = hourly(datetime(2025, 9, 1, tzinfo=UTC), datetime(2026, 12, 31, 22, tzinfo=UTC))
+    hour_of = dict(zip(prices["price"].to_list(), prices["time_utc"].to_list(), strict=True))
+    days = harness.days_between(date(2025, 11, 1), date(2026, 12, 1))  # both clock changes are in it
+    for method, lag in scoring.BENCHMARKS.items():
+        naive = scoring.naive(prices, days, lag, method)
+        assert naive.height == sum(len(rule.hours_of_day(d)) for d in days)  # no hour is lost
+        read = naive.with_columns(pl.col("value").replace_strict(hour_of, return_dtype=rule.UTC_US).alias("read"))
+        assert read.filter(rule.known_from(pl.col("read")) > pl.col("issue_time_utc")).is_empty()
+
+
+def test_the_last_hour_of_a_25_hour_day_reads_two_days_back(hourly):
+    # 24 hours before the 25th hour is the delivery day's own first hour: not published at the issue.
+    prices = hourly(datetime(2025, 9, 1, tzinfo=UTC), datetime(2026, 12, 31, 22, tzinfo=UTC))
+    at = dict(zip(prices["time_utc"].to_list(), prices["price"].to_list(), strict=True))
+    naive = scoring.naive(prices, [date(2026, 10, 25)], 24, "naive_yesterday").sort("target_time_utc")
+    hours = naive["target_time_utc"].to_list()
+    assert len(hours) == 25
+    assert naive["value"].to_list() == [at[h - timedelta(hours=24)] for h in hours[:-1]] + [at[hours[-1] - timedelta(hours=48)]]
 
 
 def test_a_naive_hour_without_its_lagged_price_has_no_row(flat_prices):

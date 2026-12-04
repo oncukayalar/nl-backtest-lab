@@ -116,3 +116,26 @@ def test_write_makes_the_file_and_the_runs_json_entry_and_replaces_on_a_second_w
     body = json.loads((tmp_path / "runs" / "runs.json").read_text())
     assert [e["name"] for e in body["runs"]] == ["A flat line, longer", "Another"]
     assert pl.read_parquet(path).height == 48
+
+
+def test_a_model_that_fails_on_each_of_the_first_days_stops_the_run(prices_2026):
+    def broken(history, hours, tables):
+        raise KeyError("wind_speed")
+
+    days = harness.days_between(date(2026, 1, 15), date(2026, 3, 15))
+    with pytest.raises(harness.ModelFailed, match="each of the first 3 days") as stopped:
+        harness.run(broken, "broken", prices_2026, days, give_up_after=3)
+    assert isinstance(stopped.value.__cause__, KeyError)
+    with pytest.raises(harness.ModelFailed, match="returned 23 values for 24 hours"):
+        harness.run(lambda h, hours, t: [1.0] * 23, "short", prices_2026, days, give_up_after=3)
+    assert len(harness.run(broken, "broken", prices_2026, days).skipped) == len(days)  # without the limit it goes on
+
+
+def test_a_model_that_fails_later_does_not_stop_the_run(prices_2026):
+    def moody(history, hours, tables):
+        if hours[0].astimezone(rule.ZONE).date() >= date(2026, 1, 17):
+            raise RuntimeError("no coffee")
+        return [1.0] * len(hours)
+
+    run = harness.run(moody, "moody", prices_2026, harness.days_between(date(2026, 1, 15), date(2026, 1, 25)), give_up_after=3)
+    assert len(run.skipped) == 9 and run.forecasts.height == 48

@@ -47,6 +47,6 @@
   <rect x="620" y="258" width="280" height="44" rx="8" fill="#C4B5FD" fill-opacity="0.22" stroke="#C4B5FD" stroke-dasharray="6 5"/>
   <text x="760" y="286" text-anchor="middle" class="label">to forecast: 24 hours</text>
 
-  <text x="60" y="340" class="small">The harness cuts the table at 11:30. The model gets the left part and never the file,</text>
-  <text x="60" y="360" class="small">so it cannot read the right part. Your own input tables are cut the same way, by the time they were published.</text>
+  <text x="60" y="340" class="small">The harness cuts the table at 11:30. The model is handed the left part only,</text>
+  <text x="60" y="360" class="small">never the file. Your own input tables are cut the same way, by the time they were published.</text>
 </svg>

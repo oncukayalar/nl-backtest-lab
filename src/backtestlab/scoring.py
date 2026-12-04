@@ -9,7 +9,9 @@ price for every hour of it. By default the runs are compared on their common day
 every one of them has.
 
 The two naive benchmarks need no model: the price of the same hour yesterday, and of the same
-hour a week earlier. Both are known at the issue instant, so they are honest forecasts too.
+hour a week earlier. They follow the rule too. On a 25-hour day the hour 24 hours before the last
+one is the delivery day's own first hour, not yet published at the issue: for such an hour the
+benchmark reads one day further back.
 """
 
 from __future__ import annotations
@@ -30,14 +32,18 @@ _DAY = pl.col("target_time_utc").dt.convert_time_zone(rule.ZONE.key).dt.date().a
 
 
 def naive(prices: pl.DataFrame, days: Sequence[date], lag_hours: int, method: str) -> pl.DataFrame:
-    """The price `lag_hours` before each hour of `days`, as a forecast. No lagged price, no row."""
+    """The price `lag_hours` before each hour of `days`, as a forecast. No lagged price, no row.
+
+    Where that price is not published at the issue instant, the one 24 hours earlier is read.
+    """
     rows = [(rule.issue_instant(day), hour) for day in days for hour in rule.hours_of_day(day)]
     if not rows:
         return pl.DataFrame(schema=SCHEMA)
     wanted = pl.DataFrame(rows, schema={"issue_time_utc": rule.UTC_US, "target_time_utc": rule.UTC_US}, orient="row")
-    lagged = prices.select((pl.col("time_utc") + timedelta(hours=lag_hours)).alias("target_time_utc"),
-                           pl.col("price").alias("value"))
-    out = wanted.join(lagged, on="target_time_utc").drop_nulls("value")
+    back = pl.col("target_time_utc") - timedelta(hours=lag_hours)
+    published = rule.known_from(back) <= pl.col("issue_time_utc")
+    wanted = wanted.with_columns(pl.when(published).then(back).otherwise(back - timedelta(hours=24)).alias("time_utc"))
+    out = wanted.join(prices.select("time_utc", pl.col("price").alias("value")), on="time_utc").drop_nulls("value")
     return out.select("issue_time_utc", "target_time_utc", pl.lit(TARGET).alias("target"),
                       pl.lit(method).alias("method"), "value").cast(SCHEMA)
 

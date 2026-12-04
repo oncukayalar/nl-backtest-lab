@@ -83,13 +83,23 @@ def _day(col: str = "target_time_utc") -> pl.Expr:
     return pl.col(col).dt.convert_time_zone(AMS).dt.date()
 
 
-@st.cache_data(show_spinner="Looking for runs…", ttl=300)  # new runs appear within 5 minutes
-def _scan(root: str, nonce: int) -> tuple[list[C.Run], list[tuple[str, str]]]:
+def _stamp(root: Path) -> tuple:
+    """What is on disk now: the price file and every run file, with the time each was written.
+
+    Every cached result below is keyed by it, so a reload of the page shows a new fetch or a new
+    run at once, and nothing is read again while the files stay as they are.
+    """
+    files = [root / prices.DEFAULT_PATH, *(f for folder in C.FOLDERS for f in sorted((root / folder).glob("*")))]
+    return tuple((str(f), f.stat().st_mtime_ns) for f in files if f.is_file())
+
+
+@st.cache_data(show_spinner="Looking for runs…")
+def _scan(root: str, stamp: tuple) -> tuple[list[C.Run], list[tuple[str, str]]]:
     return C.scan(Path(root))
 
 
 @st.cache_data(show_spinner=False)
-def _prices(root: str, nonce: int) -> pl.DataFrame | None:
+def _prices(root: str, stamp: tuple) -> pl.DataFrame | None:
     try:
         return prices.load(Path(root) / prices.DEFAULT_PATH)
     except FileNotFoundError:
@@ -97,24 +107,24 @@ def _prices(root: str, nonce: int) -> pl.DataFrame | None:
 
 
 @st.cache_data(show_spinner=False)
-def _forecasts(run: C.Run, nonce: int) -> pl.DataFrame:
+def _forecasts(run: C.Run, stamp: tuple) -> pl.DataFrame:
     return C.load(run)
 
 
 @st.cache_data(show_spinner="Scoring…")
 def _scored(runs: tuple[C.Run, ...], lastweek: bool, yesterday: bool, lo: date, hi: date, common: bool,
-            root: str, nonce: int) -> pl.DataFrame:
-    table = _prices(root, nonce)
-    return M.scored({r.name: _forecasts(r, nonce) for r in runs}, table, lastweek, yesterday, lo, hi, common)
+            root: str, stamp: tuple) -> pl.DataFrame:
+    table = _prices(root, stamp)
+    return M.scored({r.name: _forecasts(r, stamp) for r in runs}, table, lastweek, yesterday, lo, hi, common)
 
 
 @st.cache_data(show_spinner="Ranking the runs of the period…")
-def _ranked(runs: tuple[C.Run, ...], lo: date, hi: date, root: str, nonce: int) -> pl.DataFrame:
+def _ranked(runs: tuple[C.Run, ...], lo: date, hi: date, root: str, stamp: tuple) -> pl.DataFrame:
     """Every run's MAE on its own scored days of the period, for "Top runs of the period"."""
-    table = _prices(root, nonce)
+    table = _prices(root, stamp)
     rows = []
     for r in runs:
-        scored = M.scored({r.name: _forecasts(r, nonce)}, table, False, False, lo, hi, common=False)
+        scored = M.scored({r.name: _forecasts(r, stamp)}, table, False, False, lo, hi, common=False)
         if scored.height:
             rows.append({"key": r.key, "mae": float((scored["value"] - scored["actual"]).abs().mean()),
                          "hours": scored.height, "days": scored.select(_day().n_unique()).item()})
@@ -145,8 +155,7 @@ def main() -> None:
     st.html(CSS)
     look = K.Look(_is_dark())
     root = _root()
-    st.session_state.setdefault("nonce", 0)
-    nonce = st.session_state["nonce"]
+    nonce = _stamp(root)
     if _prices(str(root), nonce) is None:
         st.info("No prices yet. Run `uv run lab fetch` in the repository folder, then reload this page.",
                 icon=":material/download:")
@@ -192,7 +201,6 @@ def main() -> None:
         common = st.toggle("Common days only", value=True, key="common",
                            help="score every run on the delivery days all selected runs have")
         if st.button("Rescan runs", icon=":material/refresh:", width="stretch"):
-            st.session_state["nonce"] += 1
             st.cache_data.clear()
             st.rerun()
         st.caption(f"{len(runs)} runs in `results/` and `runs/`")

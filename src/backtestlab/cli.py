@@ -14,6 +14,7 @@ import argparse
 import os
 import subprocess
 import sys
+import traceback
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -23,6 +24,7 @@ from backtestlab import harness, inputs, prices, rule, scoring
 
 RUNS, RESULTS = Path("runs"), Path("results")
 FIRST_DAY = date(2025, 11, 1)
+GIVE_UP_AFTER = 3  # a model that fails on each of the first days is stopped: a bug, not days to skip
 APP = Path(__file__).resolve().parents[2] / "lab" / "app.py"
 
 
@@ -99,7 +101,14 @@ def run(args) -> int:
     name = args.name or default_name(args.model)
     if args.device:
         os.environ["LAB_DEVICE"] = args.device
-    days = harness.days_between(args.start, args.end or last_day_allowed(table))
+    last = last_day_allowed(table)
+    if args.end and args.end > last:
+        print(f"{last} is the last day a day-ahead forecast can be made for with the fetched prices:"
+              " the run ends there")
+    days = harness.days_between(args.start, min(args.end or last, last))
+    if not days:
+        raise Stop(f"no delivery day from {args.start} to {min(args.end or last, last)}: the fetched prices allow"
+                   f" forecasts through {last}")
     with_inputs = f", inputs: {', '.join(tables)}" if tables else ""
     print(f"{name}: {len(days)} delivery days, {days[0]} to {days[-1]}{with_inputs}")
 
@@ -108,11 +117,21 @@ def run(args) -> int:
         if done % 30 == 0 and done < len(days):
             print(f"  {done} of {len(days)} days", flush=True)
 
-    result = harness.run(model, name, table, days, tables, progress)
+    try:
+        result = harness.run(model, name, table, days, tables, progress, give_up_after=GIVE_UP_AFTER)
+    except harness.ModelFailed as e:
+        if e.__cause__ is not None:
+            traceback.print_exception(e.__cause__)
+        print(f"{e}. Nothing was saved.", file=sys.stderr)
+        return 1
     path = harness.write(result, args.out, name, args.label or name)
     print(f"{len(days) - len(result.skipped)} days forecast, {len(result.skipped)} skipped, saved to {path}")
+    reasons: dict[str, list[date]] = {}
     for day, why in result.skipped:
-        print(f"  skipped {day}: {why}")
+        reasons.setdefault(why, []).append(day)
+    for why, skipped in reasons.items():
+        span = f"{skipped[0]}" if len(skipped) == 1 else f"{len(skipped)} days, {skipped[0]} to {skipped[-1]}"
+        print(f"  skipped {span}: {why}")
     print_scores(scoring.with_benchmarks(result.forecasts, table), table, None, None, common=True)
     return 0
 
