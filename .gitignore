@@ -1,0 +1,11 @@
+# Fetched prices, your own runs and your own input tables stay on your machine.
+data/
+runs/
+inputs/*
+!inputs/README.md
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
